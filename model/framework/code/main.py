@@ -3,6 +3,7 @@ import requests
 import csv
 import os
 import sys
+import time
 import urllib.parse
 
 # Input Parameters
@@ -21,11 +22,39 @@ def read_header():
         return [row["name"] for row in csv.DictReader(f)]
 
 
+# The search runs on the gdb.tools web service, which sometimes stalls for a minute or
+# more. Retry timeouts, connection errors and 5xx answers, with a short pause. A 5xx
+# that persists gives that molecule an empty row, as before; if the service never
+# answers at all, fail loudly rather than write empty rows for every molecule.
+ATTEMPTS = 8
+TIMEOUT = 20   # seconds per request
+PAUSE = 10     # seconds between attempts
+
+
+class ServiceDown(RuntimeError):
+    pass
+
+
+def get(url):
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            r = requests.get(url, timeout=TIMEOUT)
+            if r.status_code < 500 or attempt == ATTEMPTS:
+                return r
+            error = f"HTTP {r.status_code}"
+        except (requests.Timeout, requests.ConnectionError) as e:
+            error = f"{type(e).__name__}: {e}"
+            if attempt == ATTEMPTS:
+                raise ServiceDown(f"gdb.tools did not answer after {ATTEMPTS} attempts ({error})") from e
+        print(f"attempt {attempt}/{ATTEMPTS} failed ({error}); retrying in {PAUSE} s", file=sys.stderr)
+        time.sleep(PAUSE)
+
+
 def fetch_neighbours(input_smiles):
     """Return the neighbours of a query, sorted by decreasing similarity."""
     url_encoded_smiles = urllib.parse.quote(input_smiles)
     url = 'https://gdb-medchem-simsearch.gdb.tools/search?smi=' + url_encoded_smiles +  '&fp=' + fp + '&db=' + db + '&nnc=' + nnc
-    r = requests.get(url, timeout=120)
+    r = get(url)
     r.raise_for_status()
     soup = BeautifulSoup(r.text, features = 'html.parser')
     results = soup.find_all('script')
@@ -61,9 +90,10 @@ def main(input_path, output_path):
         input_smiles = input_smiles.strip()
         try:
             neighbours = fetch_neighbours(input_smiles)
+        except ServiceDown:
+            raise
         except Exception as e:
-            # Invalid SMILES (the server answers with an error), no result or
-            # network failure: report an entirely empty row for this molecule
+            # Invalid SMILES (the server answers with an error) or no result: report an entirely empty row for this molecule
             # instead of aborting the whole batch.
             print("No result for %r: %s" % (input_smiles, e), file=sys.stderr)
             neighbours = []
