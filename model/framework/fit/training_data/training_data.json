@@ -1,0 +1,36 @@
+{
+  "eos_id": "eos7jlv",
+  "slug": "gdbmedchem-similarity",
+  "task": "Sampling",
+  "subtask": "Similarity search",
+  "status": "pointers_only",
+  "caveat": "Nothing was trained. Each query is sent to the authors' public server, so results depend on that server being online. GDBMedChem holds computer-enumerated molecules, not a catalogue of compounds that can be bought.",
+  "licence_note": "The authors' terms allow free download and ask for citation. They forbid use in patents, and redistribution of GDB or large portions of it without written permission. The Zenodo page repeats these terms in its description, but its licence field says CC-BY-4.0. The stricter terms are recorded.",
+  "label_origin": "none",
+  "negatives": "none",
+  "training_subset": "none",
+  "data_match": "none",
+  "libraries": [
+    {
+      "name": "gdbmedchem",
+      "status": "pointer",
+      "dataset_role": "search-library",
+      "dataset": "GDBMedChem (Awale et al. 2019), a subset of GDB-17 filtered with medicinal chemistry rules; Zenodo 5172018, file GDBMedChem.smi",
+      "n_compounds": 9994112,
+      "reason_code": "remote_service",
+      "reason": "Searched live at gdb-medchem-simsearch.gdb.tools; the model holds no copy. The same library is a public file of 354 MB on Zenodo, so it is linked.",
+      "dataset_url": "https://zenodo.org/records/5172018/files/GDBMedChem.smi",
+      "data_license": "LicenseRef-GDB-Terms-of-Use",
+      "data_license_source": "https://gdb.unibe.ch/downloads/",
+      "data_license_basis": "database-terms",
+      "evidence": "model/framework/code/main.py (db=GDBMedChem, fp=ECfp4, nnc=100); whole Zenodo file read once: 9,994,112 lines, 353,552,402 bytes, md5 afcb6f60 as listed by Zenodo; for 4 queries sent to the server, the first 2 hits of each have the same SMILES and number in the file (2026-12-24); FAQ page of the server (search method, databases); Awale et al., Mol. Inf. 2019, doi 10.1002/minf.201900031, abstract",
+      "confidence": "high",
+      "note": "The paper gives the size as 10 million. The server returns the 100 nearest molecules by ECFP4 fingerprint, with an approximate search (Annoy). The server also offers a set of known molecules (ChEMBL, DrugBank and UNPD), which this model does not use."
+    }
+  ],
+  "migration": {
+    "from": "October 2026 collection record (README and provenance.csv)",
+    "collected": "October 2026",
+    "converted": "2026-12-24"
+  }
+}
